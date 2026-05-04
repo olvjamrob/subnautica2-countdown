@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subnautica 2 — Countdown</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+body{
+  margin:0;
+  background:#020d1a;
+  font-family:'Exo 2',sans-serif;
+  overflow:hidden;
+  color:white;
+}
+#ocean{
+  position:fixed;
+  inset:0;
+  z-index:0;
+}
+.center{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+  z-index:10;
+}
+h1{
+  font-family:'Orbitron';
+  font-size:4rem;
+  color:#00e5ff;
+}
+.count{
+  font-size:2rem;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="ocean"></canvas>
+
+<div class="center">
+  <h1>Subnautica 2</h1>
+  <div class="count" id="countdown"></div>
+</div>
+
+<script>
+const canvas=document.getElementById("ocean");
+const ctx=canvas.getContext("2d");
+
+let W,H;
+function resize(){
+  W=canvas.width=window.innerWidth;
+  H=canvas.height=window.innerHeight;
+}
+resize();
+window.addEventListener("resize",resize);
+
+const rand=(a,b)=>a+Math.random()*(b-a);
+
+// 🌿 PLANTS (kelp)
+class Plant{
+  constructor(){
+    this.x=rand(0,W);
+    this.h=rand(100,300);
+    this.phase=rand(0,10);
+  }
+  draw(t){
+    ctx.strokeStyle="rgba(0,255,150,0.4)";
+    ctx.lineWidth=4;
+    ctx.beginPath();
+    ctx.moveTo(this.x,H);
+    for(let i=0;i<10;i++){
+      let y=H-(this.h/10)*i;
+      let x=this.x+Math.sin(t*0.002+i+this.phase)*20;
+      ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+}
+
+// 🐟 SIMPLE FISH
+class Fish{
+  constructor(){
+    this.x=rand(0,W);
+    this.y=rand(0,H);
+    this.speed=rand(1,3);
+  }
+  update(){
+    this.x+=this.speed;
+    if(this.x>W) this.x=0;
+  }
+  draw(){
+    ctx.fillStyle="rgba(0,200,255,0.6)";
+    ctx.beginPath();
+    ctx.ellipse(this.x,this.y,10,5,0,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+// 👁️ LEVIATHAN SHADOW
+class Leviathan{
+  constructor(){
+    this.x=-500;
+    this.y=H*0.5;
+    this.speed=0.2;
+  }
+  update(){
+    this.x+=this.speed;
+    if(this.x>W+500) this.x=-500;
+  }
+  draw(){
+    ctx.fillStyle="rgba(0,0,0,0.4)";
+    ctx.beginPath();
+
+    // giant body
+    ctx.ellipse(this.x,this.y,300,120,0,0,Math.PI*2);
+
+    // tail
+    ctx.ellipse(this.x-250,this.y,150,60,0,0,Math.PI*2);
+
+    ctx.fill();
+  }
+}
+
+// ✨ PARTICLES (plankton)
+class Particle{
+  constructor(){
+    this.x=rand(0,W);
+    this.y=rand(0,H);
+  }
+  update(){
+    this.y-=0.2;
+    if(this.y<0) this.y=H;
+  }
+  draw(){
+    ctx.fillStyle="rgba(0,255,255,0.5)";
+    ctx.fillRect(this.x,this.y,2,2);
+  }
+}
+
+const plants=Array.from({length:20},()=>new Plant());
+const fish=Array.from({length:15},()=>new Fish());
+const particles=Array.from({length:100},()=>new Particle());
+const leviathan=new Leviathan();
+
+// 🎬 RENDER LOOP
+function render(t){
+  ctx.fillStyle="#021526";
+  ctx.fillRect(0,0,W,H);
+
+  plants.forEach(p=>p.draw(t));
+
+  leviathan.update();
+  leviathan.draw();
+
+  fish.forEach(f=>{
+    f.update();
+    f.draw();
+  });
+
+  particles.forEach(p=>{
+    p.update();
+    p.draw();
+  });
+
+  requestAnimationFrame(render);
+}
+render();
+
+// ⏳ COUNTDOWN
+const release=new Date("2026-05-14");
+
+function updateCountdown(){
+  let diff=release-Date.now();
+  let d=Math.floor(diff/86400000);
+  let h=Math.floor(diff/3600000)%24;
+  let m=Math.floor(diff/60000)%60;
+  let s=Math.floor(diff/1000)%60;
+
+  document.getElementById("countdown").innerText=
+    `${d}d ${h}h ${m}m ${s}s`;
+}
+setInterval(updateCountdown,1000);
+updateCountdown();
+
+</script>
+</body>
+</html>
